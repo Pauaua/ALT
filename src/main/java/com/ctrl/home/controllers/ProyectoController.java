@@ -13,8 +13,6 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.List;
-
 @Controller
 @RequestMapping("/proyectos")
 public class ProyectoController {
@@ -25,40 +23,38 @@ public class ProyectoController {
     @Autowired
     private IUsuarioService usuarioService;
 
-    // LISTAR PROYECTOS - CUALQUIER USUARIO AUTENTICADO
     @GetMapping
     public String listar(Model model) {
-        List<Proyectos> proyectos = proyectoService.listar();
-        model.addAttribute("proyectos", proyectos);
+        model.addAttribute("proyectos", proyectoService.listar());
         return "proyectos-home";
     }
 
-    // FORMULARIO NUEVO PROYECTO - SOLO ADMIN
     @GetMapping("/nuevo")
     @PreAuthorize("hasRole('ADMIN')")
     public String nuevo(Model model) {
         model.addAttribute("proyecto", new Proyectos());
         model.addAttribute("usuarios", usuarioService.listar());
+        model.addAttribute("estados", Proyectos.Estado.values());
         return "crear-proyecto";
     }
 
-    // GUARDAR PROYECTO - SOLO ADMIN con VALIDACIONES
-    @PostMapping
+    @PostMapping("/crear")
     @PreAuthorize("hasRole('ADMIN')")
-    public String guardar(@Valid @ModelAttribute Proyectos proyecto, 
-                         BindingResult bindingResult,
-                         @RequestParam("usuarioId") Long usuarioId,
-                         Model model,
-                         RedirectAttributes redirectAttributes) {
-        
+    public String crear(
+            @Valid @ModelAttribute("proyecto") Proyectos proyecto,
+            BindingResult bindingResult,
+            @RequestParam(value = "personaACargoId", required = false) Long personaACargoId,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
         if (bindingResult.hasErrors()) {
             model.addAttribute("usuarios", usuarioService.listar());
+            model.addAttribute("estados", Proyectos.Estado.values());
             return "crear-proyecto";
         }
 
-        Usuario usuario = usuarioService.buscarPorId(usuarioId).orElse(null);
-        if (usuario != null) {
-            proyecto.setUsuario(usuario);
+        if (personaACargoId != null) {
+            usuarioService.buscarPorId(personaACargoId).ifPresent(proyecto::setPersonaACargo);
         }
 
         proyectoService.guardar(proyecto);
@@ -66,36 +62,54 @@ public class ProyectoController {
         return "redirect:/proyectos";
     }
 
-    // FORMULARIO EDITAR - SOLO ADMIN
     @GetMapping("/editar/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','MEMBER')")
     public String editar(@PathVariable Long id, Model model) {
         Proyectos proyecto = proyectoService.buscarPorId(id)
                 .orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
-        
         model.addAttribute("proyecto", proyecto);
+        model.addAttribute("usuarios", usuarioService.listar());
+        model.addAttribute("estados", Proyectos.Estado.values());
         return "editar-proyecto";
     }
 
-    // ACTUALIZAR PROYECTO - SOLO ADMIN con VALIDACIONES
     @PostMapping("/actualizar/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public String actualizar(@PathVariable Long id,
-                           @Valid @ModelAttribute Proyectos proyecto,
-                           BindingResult bindingResult,
-                           RedirectAttributes redirectAttributes) {
-        
+    @PreAuthorize("hasAnyRole('ADMIN','MEMBER')")
+    public String actualizar(
+            @PathVariable Long id,
+            @Valid @ModelAttribute("proyecto") Proyectos proyectoForm,
+            BindingResult bindingResult,
+            @RequestParam(value = "personaACargoId", required = false) Long personaACargoId,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
         if (bindingResult.hasErrors()) {
+            model.addAttribute("usuarios", usuarioService.listar());
+            model.addAttribute("estados", Proyectos.Estado.values());
             return "editar-proyecto";
         }
 
-        proyecto.setId(id);
+        Proyectos proyecto = proyectoService.buscarPorId(id)
+                .orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
+
+        proyecto.setNombre(proyectoForm.getNombre());
+        proyecto.setDescripcion(proyectoForm.getDescripcion());
+        proyecto.setUbicacion(proyectoForm.getUbicacion());
+        proyecto.setFechaInicio(proyectoForm.getFechaInicio());
+        proyecto.setFechaFin(proyectoForm.getFechaFin());
+        proyecto.setEstado(proyectoForm.getEstado());
+
+        if (personaACargoId != null) {
+            usuarioService.buscarPorId(personaACargoId).ifPresent(proyecto::setPersonaACargo);
+        } else {
+            proyecto.setPersonaACargo(null);
+        }
+
         proyectoService.guardar(proyecto);
         redirectAttributes.addFlashAttribute("success", "Proyecto actualizado exitosamente");
         return "redirect:/proyectos";
     }
 
-    // ELIMINAR PROYECTO - SOLO ADMIN
     @PostMapping("/eliminar/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public String eliminar(@PathVariable Long id, RedirectAttributes redirectAttributes) {
@@ -104,12 +118,10 @@ public class ProyectoController {
         return "redirect:/proyectos";
     }
 
-    // DETALLE PROYECTO - CUALQUIER USUARIO AUTENTICADO
     @GetMapping("/{id}")
-    public String detalle(@PathVariable("id") Long id, Model model) {
+    public String detalle(@PathVariable Long id, Model model) {
         Proyectos proyecto = proyectoService.buscarPorId(id)
                 .orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
-        
         model.addAttribute("proyecto", proyecto);
         return "detalle-proyecto";
     }

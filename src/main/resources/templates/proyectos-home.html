@@ -1,55 +1,91 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CTRL - Proyectos</title>
     <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .table { width:100%;border-collapse:collapse;background:white;border-radius:8px;overflow:hidden;box-shadow:0 2px 4px rgba(0,0,0,0.2); }
+        .table th { background:var(--color-verde-oscuro);color:white;padding:0.8rem 1rem;text-align:left;font-weight:600; }
+        .table td { padding:0.8rem 1rem;border-bottom:1px solid #eee;color:#222; }
+        .table tr:hover td { background:#f5f5f5; }
+        .badge { display:inline-block;padding:0.25rem 0.7rem;border-radius:20px;font-size:0.78rem;font-weight:600; }
+        .badge-inicial { background:#607d8b;color:white; }
+        .badge-desarrollo { background:#f57c00;color:white; }
+        .badge-avanzada { background:#1976d2;color:white; }
+        .badge-finalizada { background:#388e3c;color:white; }
+        .actions { display:flex;justify-content:space-between;align-items:center;margin:1rem 0; }
+    </style>
 </head>
 <body>
     <header class="header">
         <nav class="navbar">
-            <div class="logo">
-                <h1>CTRL</h1>
-            </div>
+            <div class="logo"><h1>CTRL</h1></div>
             <ul class="nav-links">
                 <li><a th:href="@{/dashboard}">Dashboard</a></li>
-                <li><a th:href="@{/proyectos/nuevo}" class="btn btn-primary">Nuevo Proyecto</a></li>
-                <li><a th:href="@{/logout}">Cerrar Sesión</a></li>
+                <li><a th:href="@{/proyectos}" style="color:var(--color-verde-brillante);">Proyectos</a></li>
+                <li><a th:href="@{/tareas}">Tareas</a></li>
+                <li><a th:href="@{/cargos}">Cargos</a></li>
+                <li sec:authorize="hasRole('ADMIN')"><a th:href="@{/usuarios}">Usuarios</a></li>
+                <li><a th:href="@{/perfil}">Mi Perfil</a></li>
+                <li>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-outline">Salir</button>
+                    </form>
+                </li>
             </ul>
         </nav>
     </header>
+
     <div class="container">
-        <h2 style="color: var(--color-verde-brillante); margin-bottom: 2rem;">Listado de Proyectos</h2>
-        <table class="table" style="width: 100%; border-collapse: collapse;">
+        <div class="actions">
+            <h1 style="color:var(--color-verde-claro);">Proyectos</h1>
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/proyectos/nuevo}" class="btn btn-primary">➕ Nuevo Proyecto</a>
+        </div>
+
+        <div th:if="${success}" style="background:#1b5e20;color:white;padding:1rem;border-radius:8px;margin-bottom:1rem;" th:text="${success}"></div>
+
+        <table class="table">
             <thead>
                 <tr>
-                    <th>ID</th>
                     <th>Nombre</th>
+                    <th>Ubicación</th>
                     <th>Estado</th>
                     <th>Fecha Inicio</th>
                     <th>Fecha Fin</th>
-                    <th>Descripción</th>
+                    <th>Persona a Cargo</th>
                     <th>Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 <tr th:each="proyecto : ${proyectos}">
-                    <td th:text="${proyecto.id}">1</td>
-                    <td th:text="${proyecto.nombre}">Nombre</td>
+                    <td><strong th:text="${proyecto.nombre}"></strong></td>
+                    <td th:text="${proyecto.ubicacion ?: '—'}"></td>
                     <td>
-                        <span class="proyecto-badge" style="background: var(--color-verde-medio);" th:text="${proyecto.estado}">Estado</span>
+                        <span th:switch="${proyecto.estado?.name()}">
+                            <span th:case="'INICIAL'" class="badge badge-inicial">INICIAL</span>
+                            <span th:case="'EN_DESARROLLO'" class="badge badge-desarrollo">EN DESARROLLO</span>
+                            <span th:case="'AVANZADA'" class="badge badge-avanzada">AVANZADA</span>
+                            <span th:case="'FINALIZADA'" class="badge badge-finalizada">FINALIZADA</span>
+                            <span th:case="*" class="badge badge-inicial" th:text="${proyecto.estado}"></span>
+                        </span>
                     </td>
-                    <td th:text="${proyecto.fechaInicio}">2025-01-01</td>
-                    <td th:text="${proyecto.fechaFin}">2025-12-31</td>
-                    <td th:text="${proyecto.descripcion}">Descripción del proyecto</td>
-                    <td>
-                        <a th:href="@{/proyectos/{id}(id=${proyecto.id})}" class="btn btn-outline">Ver</a>
-                        <a th:href="@{/proyectos/editar/{id}(id=${proyecto.id})}" class="btn btn-secondary">Editar</a>
-                        <form th:action="@{/proyectos/eliminar/{id}(id=${proyecto.id})}" method="post" style="display:inline;">
-                            <button type="submit" class="btn btn-danger" onclick="return confirm('¿Eliminar este proyecto?')">Eliminar</button>
+                    <td th:text="${proyecto.fechaInicio ?: '—'}"></td>
+                    <td th:text="${proyecto.fechaFin ?: '—'}"></td>
+                    <td th:text="${proyecto.personaACargo != null ? proyecto.personaACargo.nombreCompleto : '—'}"></td>
+                    <td style="white-space:nowrap;">
+                        <a th:href="@{/proyectos/{id}(id=${proyecto.id})}" class="btn btn-outline" style="padding:0.3rem 0.6rem;">👁️</a>
+                        <a th:href="@{/proyectos/editar/{id}(id=${proyecto.id})}" class="btn btn-secondary" style="padding:0.3rem 0.6rem;">✏️</a>
+                        <form sec:authorize="hasRole('ADMIN')" th:action="@{/proyectos/eliminar/{id}(id=${proyecto.id})}" method="post" style="display:inline;">
+                            <button type="submit" class="btn btn-danger" style="padding:0.3rem 0.6rem;"
+                                    onclick="return confirm('¿Eliminar este proyecto?')">🗑️</button>
                         </form>
                     </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(proyectos)}">
+                    <td colspan="7" style="text-align:center;padding:2rem;color:#666;">No hay proyectos registrados.</td>
                 </tr>
             </tbody>
         </table>

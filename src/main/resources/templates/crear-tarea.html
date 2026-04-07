@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTRL - Nueva Tarea</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="logo"><h1>CTRL</h1></div>
+            <ul class="nav-links">
+                <li><a th:href="@{/dashboard}">Dashboard</a></li>
+                <li><a th:href="@{/tareas}">Tareas</a></li>
+                <li>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-outline">Salir</button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="form-container" style="max-width:600px;">
+            <h2 class="form-title">Nueva Tarea</h2>
+
+            <form th:action="@{/tareas/crear}" method="post" th:object="${tarea}">
+
+                <div class="form-group">
+                    <label class="form-label">Nombre de la Tarea *</label>
+                    <input type="text" name="nombre" class="form-control" th:value="*{nombre}"
+                           required maxlength="200" placeholder="Nombre de la tarea">
+                    <div class="error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Actividades a Realizar</label>
+                    <textarea name="actividadesARealizar" class="form-control" rows="5"
+                              maxlength="1000" placeholder="Describe las actividades a realizar..." th:text="*{actividadesARealizar}"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Proyecto Asociado *</label>
+                    <select name="proyectoId" class="form-control" required>
+                        <option value="">Seleccione un proyecto</option>
+                        <option th:each="p : ${proyectos}" th:value="${p.id}" th:text="${p.nombre}"></option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Persona a Cargo</label>
+                    <select name="personaACargoId" class="form-control">
+                        <option value="">Sin asignar</option>
+                        <option th:each="u : ${usuarios}" th:value="${u.id}"
+                                th:text="${u.nombreCompleto} + ' (@' + ${u.username} + ')'"></option>
+                    </select>
+                </div>
+
+                <div style="display:flex;gap:1rem;margin-top:1.5rem;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;">Crear Tarea</button>
+                    <a th:href="@{/tareas}" class="btn btn-outline" style="flex:1;text-align:center;text-decoration:none;">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

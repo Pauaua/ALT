@@ -1,41 +1,87 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
 <head>
-    <title>Crear Proyecto</title>
-    <style>
-        body { background: #fff; color: #222; font-family: Arial, sans-serif; }
-        h1 { color: #228B22; }
-        label { color: #228B22; font-weight: bold; }
-        input, textarea { border: 1px solid #228B22; padding: 5px; margin-bottom: 10px; width: 100%; }
-        button { background: #228B22; color: #fff; border: none; padding: 8px 16px; cursor: pointer; }
-        a { color: #228B22; text-decoration: none; }
-        .form-container { max-width: 500px; margin: auto; }
-    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTRL - Nuevo Proyecto</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
 </head>
 <body>
-<div class="form-container">
-    <h1>Crear Proyecto</h1>
-    <form th:action="@{/proyectos}" th:object="${proyecto}" method="post">
-        <label>Nombre:</label>
-        <input type="text" th:field="*{nombre}" required />
-        <label>Descripción:</label>
-        <textarea th:field="*{descripcion}" rows="3"></textarea>
-        <label>Fecha de inicio:</label>
-        <input type="date" th:field="*{fechaInicio}" />
-        <label>Fecha de fin:</label>
-        <input type="date" th:field="*{fechaFin}" />
+    <header class="header">
+        <nav class="navbar">
+            <div class="logo"><h1>CTRL</h1></div>
+            <ul class="nav-links">
+                <li><a th:href="@{/dashboard}">Dashboard</a></li>
+                <li><a th:href="@{/proyectos}">Proyectos</a></li>
+                <li>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-outline">Salir</button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+    </header>
 
-        <label>Usuario:</label>
-        <select name="usuarioId" required>
-            <option value="" disabled selected>Seleccione un usuario</option>
-            <th:block th:each="usuario : ${usuarios}">
-                <option th:value="${usuario.id}" th:text="${usuario.nombre} + ' (' + ${usuario.email} + ')'"/>
-            </th:block>
-        </select>
-        <button type="submit">Crear</button>
-    </form>
-    <br>
-    <a th:href="@{/proyectos}">Volver al listado</a>
-</div>
+    <div class="container">
+        <div class="form-container" style="max-width:640px;">
+            <h2 class="form-title">Nuevo Proyecto</h2>
+
+            <form th:action="@{/proyectos/crear}" method="post" th:object="${proyecto}">
+
+                <div class="form-group">
+                    <label class="form-label">Nombre del Proyecto *</label>
+                    <input type="text" name="nombre" class="form-control" th:value="*{nombre}"
+                           required maxlength="150" placeholder="Nombre del proyecto">
+                    <div class="error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Descripción</label>
+                    <textarea name="descripcion" class="form-control" rows="3"
+                              maxlength="500" placeholder="Descripción del proyecto" th:text="*{descripcion}"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Ubicación</label>
+                    <input type="text" name="ubicacion" class="form-control" th:value="*{ubicacion}"
+                           maxlength="200" placeholder="Región, comuna o dirección">
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                    <div class="form-group">
+                        <label class="form-label">Fecha de Inicio</label>
+                        <input type="date" name="fechaInicio" class="form-control" th:value="*{fechaInicio}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Fecha de Fin</label>
+                        <input type="date" name="fechaFin" class="form-control" th:value="*{fechaFin}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Estado</label>
+                    <select name="estado" class="form-control">
+                        <option th:each="e : ${estados}" th:value="${e}" th:text="${e}"
+                                th:selected="${proyecto.estado == e}"></option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Persona a Cargo</label>
+                    <select name="personaACargoId" class="form-control">
+                        <option value="">Sin asignar</option>
+                        <option th:each="u : ${usuarios}" th:value="${u.id}"
+                                th:text="${u.nombreCompleto} + ' (@' + ${u.username} + ')'"></option>
+                    </select>
+                </div>
+
+                <div style="display:flex;gap:1rem;margin-top:1.5rem;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;">Crear Proyecto</button>
+                    <a th:href="@{/proyectos}" class="btn btn-outline" style="flex:1;text-align:center;text-decoration:none;">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
 </body>
 </html>

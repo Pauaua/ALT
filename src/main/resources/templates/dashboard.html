@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6"> <!-- AGREGAR ESTO -->
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,16 +10,17 @@
 <body>
     <header class="header">
         <nav class="navbar">
-            <div class="logo">
-                <h1>CTRL</h1>
-            </div>
+            <div class="logo"><h1>CTRL</h1><span>Forestación</span></div>
             <ul class="nav-links">
-                <!-- Mostrar email del usuario autenticado con Spring Security -->
-                <li><span sec:authentication="name" class="user-email"></span></li>
-                <!-- Cambiar el logout para usar el form de Spring Security -->
+                <li><a th:href="@{/dashboard}">Dashboard</a></li>
+                <li><a th:href="@{/proyectos}">Proyectos</a></li>
+                <li><a th:href="@{/tareas}">Tareas</a></li>
+                <li><a th:href="@{/cargos}">Cargos</a></li>
+                <li sec:authorize="hasRole('ADMIN')"><a th:href="@{/usuarios}">Usuarios</a></li>
+                <li><a th:href="@{/perfil}">Mi Perfil</a></li>
                 <li>
-                    <form th:action="@{/logout}" method="post" style="display: inline;">
-                        <button type="submit" class="btn btn-outline">Cerrar Sesión</button>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-outline">Salir</button>
                     </form>
                 </li>
             </ul>
@@ -27,94 +28,105 @@
     </header>
 
     <div class="container">
-        <h1 style="color: var(--color-verde-claro); margin-bottom: 2rem;">Dashboard</h1>
-        
-        <!-- Mostrar rol del usuario -->
-        <div sec:authorize="isAuthenticated()" style="margin-bottom: 2rem; padding: 1rem; background: #f8f9fa; border-radius: 4px;">
-            <p>Rol: <strong><span sec:authentication="authorities"></span></strong></p>
+        <div class="hero">
+            <h2>Bienvenido/a, <span sec:authentication="name"></span></h2>
+            <p>Formando comunidad se reverdece el territorio</p>
         </div>
 
-        <div class="dashboard-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 2rem; margin-top: 2rem;">
-            
-            <!-- MOSTRAR SOLO SI ES ADMIN -->
-            <div sec:authorize="hasRole('ADMIN')" class="dashboard-card" style="background: #fff; border-radius: 8px; padding: 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                <h3 style="color: var(--color-verde-claro); margin-bottom: 1rem;">
-                    <i style="font-size: 2rem;">👤</i> Crear Usuario
-                </h3>
-                <p style="margin-bottom: 1.5rem; color: #666;">
-                    Registra nuevos usuarios en el sistema y asigna sus roles correspondientes.
-                </p>
-                <a th:href="@{/usuarios/nuevo}" class="btn btn-primary" style="display: inline-block;">
-                    Crear Nuevo Usuario
-                </a>
-            </div>
+        <!-- Alertas flash -->
+        <div th:if="${success}" style="background:#1b5e20;color:white;padding:1rem;border-radius:8px;margin-bottom:1.5rem;" th:text="${success}"></div>
 
-            <!-- MOSTRAR SOLO SI ES ADMIN -->
-            <div sec:authorize="hasRole('ADMIN')" class="dashboard-card" style="background: #fff; border-radius: 8px; padding: 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                <h3 style="color: var(--color-verde-claro); margin-bottom: 1rem;">
-                    <i style="font-size: 2rem;">👥</i> Gestionar Usuarios
-                </h3>
-                <p style="margin-bottom: 1.5rem; color: #666;">
-                    Visualiza, edita o elimina usuarios existentes en el sistema.
-                </p>
-                <a th:href="@{/usuarios}" class="btn btn-primary" style="display: inline-block;">
-                    Ver Usuarios
-                </a>
+        <!-- Estadísticas -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" th:text="${totalUsuarios}">0</div>
+                <div class="stat-label">Total Miembros</div>
             </div>
-
-            <!-- MOSTRAR SOLO SI ES ADMIN -->
-            <div sec:authorize="hasRole('ADMIN')" class="dashboard-card" style="background: #fff; border-radius: 8px; padding: 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                <h3 style="color: var(--color-verde-claro); margin-bottom: 1rem;">
-                    <i style="font-size: 2rem;">🌱</i> Crear Proyecto
-                </h3>
-                <p style="margin-bottom: 1.5rem; color: #666;">
-                    Agrega nuevos proyectos de forestación al sistema.
-                </p>
-                <a th:href="@{/proyectos/nuevo}" class="btn btn-primary" style="display: inline-block;">
-                    Crear Nuevo Proyecto
-                </a>
+            <div class="stat-card">
+                <div class="stat-number" th:text="${usuariosActivos}">0</div>
+                <div class="stat-label">Miembros Activos</div>
             </div>
-
-            <!-- MOSTRAR SI ESTÁ AUTENTICADO (tanto ADMIN como USER) -->
-            <div sec:authorize="isAuthenticated()" class="dashboard-card" style="background: #fff; border-radius: 8px; padding: 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                <h3 style="color: var(--color-verde-claro); margin-bottom: 1rem;">
-                    <i style="font-size: 2rem;">📋</i> Gestionar Proyectos
-                </h3>
-                <p style="margin-bottom: 1.5rem; color: #666;">
-                    Visualiza, edita o elimina proyectos existentes.
-                </p>
-                <a th:href="@{/proyectos}" class="btn btn-primary" style="display: inline-block;">
-                    Ver Proyectos
-                </a>
+            <div class="stat-card">
+                <div class="stat-number" th:text="${totalProyectos}">0</div>
+                <div class="stat-label">Total Proyectos</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" th:text="${proyectosEnDesarrollo}">0</div>
+                <div class="stat-label">En Desarrollo</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" th:text="${totalTareas}">0</div>
+                <div class="stat-label">Tareas Totales</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" th:text="${totalCargos}">0</div>
+                <div class="stat-label">Cargos Definidos</div>
             </div>
         </div>
 
-        <!-- Resto de tu código se mantiene igual -->
-        <div class="stats-container" style="margin-top: 3rem; padding: 2rem; background: var(--color-fondo-claro); border-radius: 8px;">
-            <h2 style="color: var(--color-verde-claro); margin-bottom: 1rem;">Resumen del Sistema</h2>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
-                <div class="stat-card" style="text-align: center; padding: 1rem;">
-                    <h4>Total Usuarios</h4>
-                    <p style="font-size: 1.5rem; color: var(--color-verde-claro);" th:text="${totalUsuarios}">0</p>
+        <!-- Accesos rápidos -->
+        <h3 style="color:var(--color-verde-claro);margin:2rem 0 1rem;">Accesos Rápidos</h3>
+        <div class="proyectos-grid">
+
+            <div class="proyecto-card">
+                <div class="proyecto-header">
+                    <h3 class="proyecto-title">🌱 Proyectos</h3>
                 </div>
-                <div class="stat-card" style="text-align: center; padding: 1rem;">
-                    <h4>Usuarios Activos</h4>
-                    <p style="font-size: 1.5rem; color: var(--color-verde-claro);" th:text="${usuariosActivos}">0</p>
-                </div>
-                <div class="stat-card" style="text-align: center; padding: 1rem;">
-                    <h4>Total Proyectos</h4>
-                    <p style="font-size: 1.5rem; color: var(--color-verde-claro);" th:text="${totalProyectos}">0</p>
-                </div>
-                <div class="stat-card" style="text-align: center; padding: 1rem;">
-                    <h4>Proyectos Activos</h4>
-                    <p style="font-size: 1.5rem; color: var(--color-verde-claro);" th:text="${proyectosActivos}">0</p>
+                <p class="proyecto-descripcion">Gestiona los proyectos de forestación de la organización.</p>
+                <div class="proyecto-actions">
+                    <a th:href="@{/proyectos}" class="btn btn-primary">Ver proyectos</a>
+                    <a sec:authorize="hasRole('ADMIN')" th:href="@{/proyectos/nuevo}" class="btn btn-secondary">Nuevo</a>
                 </div>
             </div>
+
+            <div class="proyecto-card">
+                <div class="proyecto-header">
+                    <h3 class="proyecto-title">✅ Tareas</h3>
+                </div>
+                <p class="proyecto-descripcion">Consulta y gestiona las tareas asignadas a los proyectos.</p>
+                <div class="proyecto-actions">
+                    <a th:href="@{/tareas}" class="btn btn-primary">Ver tareas</a>
+                    <a sec:authorize="hasRole('ADMIN')" th:href="@{/tareas/nuevo}" class="btn btn-secondary">Nueva</a>
+                </div>
+            </div>
+
+            <div class="proyecto-card">
+                <div class="proyecto-header">
+                    <h3 class="proyecto-title">🏷️ Cargos</h3>
+                </div>
+                <p class="proyecto-descripcion">Revisa los cargos y responsabilidades dentro de la organización.</p>
+                <div class="proyecto-actions">
+                    <a th:href="@{/cargos}" class="btn btn-primary">Ver cargos</a>
+                    <a sec:authorize="hasRole('ADMIN')" th:href="@{/cargos/nuevo}" class="btn btn-secondary">Nuevo</a>
+                </div>
+            </div>
+
+            <div sec:authorize="hasRole('ADMIN')" class="proyecto-card">
+                <div class="proyecto-header">
+                    <h3 class="proyecto-title">👥 Usuarios</h3>
+                </div>
+                <p class="proyecto-descripcion">Administra los miembros del sistema, roles y estados.</p>
+                <div class="proyecto-actions">
+                    <a th:href="@{/usuarios}" class="btn btn-primary">Ver usuarios</a>
+                    <a th:href="@{/usuarios/nuevo}" class="btn btn-secondary">Nuevo</a>
+                </div>
+            </div>
+
+            <div class="proyecto-card">
+                <div class="proyecto-header">
+                    <h3 class="proyecto-title">👤 Mi Perfil</h3>
+                </div>
+                <p class="proyecto-descripcion">Actualiza tu información personal, foto y contraseña.</p>
+                <div class="proyecto-actions">
+                    <a th:href="@{/perfil}" class="btn btn-primary">Ver perfil</a>
+                </div>
+            </div>
+
         </div>
     </div>
 
-    <footer style="text-align: center; padding: 2rem; margin-top: 4rem; background: var(--color-fondo-claro);">
-        <p>© 2025 CTRL - Sistema de Gestión de Forestación Nativa</p>
+    <footer style="text-align:center;padding:2rem;margin-top:4rem;border-top:1px solid var(--color-borde);">
+        <p style="color:var(--color-texto-secundario);">© 2025 CTRL — Sistema de Gestión de Forestación</p>
     </footer>
 </body>
 </html>

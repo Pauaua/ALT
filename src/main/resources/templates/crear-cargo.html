@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTRL - Nuevo Cargo</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="logo"><h1>CTRL</h1></div>
+            <ul class="nav-links">
+                <li><a th:href="@{/dashboard}">Dashboard</a></li>
+                <li><a th:href="@{/cargos}">Cargos</a></li>
+                <li>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-outline">Salir</button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="form-container" style="max-width:640px;">
+            <h2 class="form-title">Nuevo Cargo</h2>
+
+            <div th:if="${errorNombre}" class="error" style="margin-bottom:1rem;" th:text="${errorNombre}"></div>
+
+            <form th:action="@{/cargos/crear}" method="post" th:object="${cargo}">
+
+                <div class="form-group">
+                    <label class="form-label">Nombre del Cargo *</label>
+                    <input type="text" name="nombre" class="form-control" th:value="*{nombre}"
+                           required maxlength="100" placeholder="Ej: Coordinador de Campo">
+                    <div class="error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Descripción</label>
+                    <textarea name="descripcion" class="form-control" rows="3"
+                              maxlength="500" placeholder="Descripción general del cargo" th:text="*{descripcion}"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Tareas Principales</label>
+                    <textarea name="tareasPrincipales" class="form-control" rows="4"
+                              maxlength="1000" placeholder="Lista las responsabilidades principales..." th:text="*{tareasPrincipales}"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Tareas Secundarias</label>
+                    <textarea name="tareasSecundarias" class="form-control" rows="4"
+                              maxlength="1000" placeholder="Lista las responsabilidades secundarias..." th:text="*{tareasSecundarias}"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Otros</label>
+                    <textarea name="otros" class="form-control" rows="3"
+                              maxlength="500" placeholder="Información adicional..." th:text="*{otros}"></textarea>
+                </div>
+
+                <div style="display:flex;gap:1rem;margin-top:1.5rem;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;">Crear Cargo</button>
+                    <a th:href="@{/cargos}" class="btn btn-outline" style="flex:1;text-align:center;text-decoration:none;">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

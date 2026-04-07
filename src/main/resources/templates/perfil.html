@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTRL - Mi Perfil</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .perfil-foto {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--color-verde-medio);
+            display: block; margin: 0 auto 1.5rem;
+        }
+        .perfil-foto-placeholder {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            background: var(--color-verde-oscuro);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 3rem; margin: 0 auto 1.5rem;
+            border: 3px solid var(--color-verde-medio);
+        }
+        .badge-rol {
+            display: inline-block;
+            padding: 0.3rem 0.9rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .badge-admin { background: var(--color-azul); color: white; }
+        .badge-member { background: var(--color-verde-medio); color: white; }
+        .readonly-field {
+            background: #111;
+            border-color: #333;
+            color: var(--color-texto-secundario);
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="logo"><h1>CTRL</h1></div>
+            <ul class="nav-links">
+                <li><a th:href="@{/dashboard}">Dashboard</a></li>
+                <li><a th:href="@{/proyectos}">Proyectos</a></li>
+                <li><a th:href="@{/tareas}">Tareas</a></li>
+                <li><a th:href="@{/cargos}">Cargos</a></li>
+                <li sec:authorize="hasRole('ADMIN')"><a th:href="@{/usuarios}">Usuarios</a></li>
+                <li><a th:href="@{/perfil}" style="color:var(--color-verde-brillante);">Mi Perfil</a></li>
+                <li>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-outline">Salir</button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h1 style="color:var(--color-verde-claro);margin-bottom:2rem;">Mi Perfil</h1>
+
+        <div th:if="${success}" style="background:#1b5e20;color:white;padding:1rem;border-radius:8px;margin-bottom:1.5rem;" th:text="${success}"></div>
+
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:2rem;align-items:start;">
+
+            <!-- Panel izquierdo: foto + info fija -->
+            <div class="proyecto-card" style="text-align:center;">
+                <div th:if="${usuario.fotoPerfil}" >
+                    <img th:src="${usuario.fotoPerfil}" class="perfil-foto" alt="Foto de perfil">
+                </div>
+                <div th:unless="${usuario.fotoPerfil}" class="perfil-foto-placeholder">👤</div>
+
+                <h3 style="color:var(--color-verde-claro);" th:text="${usuario.nombreCompleto}"></h3>
+                <p style="color:var(--color-texto-secundario);margin-bottom:0.5rem;" th:text="'@' + ${usuario.username}"></p>
+
+                <span th:if="${usuario.rol == 'ADMIN'}" class="badge-rol badge-admin">ADMIN</span>
+                <span th:unless="${usuario.rol == 'ADMIN'}" class="badge-rol badge-member">MEMBER</span>
+
+                <div style="margin-top:1rem;text-align:left;">
+                    <p style="color:var(--color-texto-secundario);font-size:0.9rem;">
+                        <strong style="color:var(--color-verde-claro);">Email:</strong><br>
+                        <span th:text="${usuario.email}"></span>
+                    </p>
+                    <p style="color:var(--color-texto-secundario);font-size:0.9rem;margin-top:0.5rem;" th:if="${usuario.cargo}">
+                        <strong style="color:var(--color-verde-claro);">Cargo:</strong><br>
+                        <span th:text="${usuario.cargo.nombre}"></span>
+                    </p>
+                    <p style="color:var(--color-texto-secundario);font-size:0.9rem;margin-top:0.5rem;" th:if="${usuario.proyecto}">
+                        <strong style="color:var(--color-verde-claro);">Proyecto:</strong><br>
+                        <span th:text="${usuario.proyecto.nombre}"></span>
+                    </p>
+                    <p style="color:var(--color-texto-secundario);font-size:0.9rem;margin-top:0.5rem;">
+                        <strong style="color:var(--color-verde-claro);">Miembro desde:</strong><br>
+                        <span th:text="${#temporals.format(usuario.fechaCreacion, 'dd/MM/yyyy')}"></span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Panel derecho: formulario edición -->
+            <div class="proyecto-card">
+                <h3 style="color:var(--color-verde-claro);margin-bottom:1.5rem;">Editar información</h3>
+                <p style="color:var(--color-texto-secundario);font-size:0.85rem;margin-bottom:1.5rem;">
+                    El email y el username no pueden modificarse.
+                </p>
+
+                <form th:action="@{/perfil/actualizar}" method="post" enctype="multipart/form-data">
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div class="form-group">
+                            <label class="form-label">Nombre *</label>
+                            <input type="text" name="nombre" class="form-control"
+                                   th:value="${usuario.nombre}" required minlength="2" maxlength="100">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Apellido *</label>
+                            <input type="text" name="apellido" class="form-control"
+                                   th:value="${usuario.apellido}" required minlength="2" maxlength="100">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Username (no editable)</label>
+                        <input type="text" class="form-control readonly-field"
+                               th:value="${usuario.username}" readonly>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Email (no editable)</label>
+                        <input type="email" class="form-control readonly-field"
+                               th:value="${usuario.email}" readonly>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Teléfono</label>
+                        <input type="tel" name="telefono" class="form-control"
+                               th:value="${usuario.telefono}" placeholder="+56 9 1234 5678">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Cargo</label>
+                        <select name="cargoId" class="form-control">
+                            <option value="">Sin cargo</option>
+                            <option th:each="c : ${cargos}" th:value="${c.id}" th:text="${c.nombre}"
+                                    th:selected="${usuario.cargo != null && usuario.cargo.id == c.id}"></option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Proyecto</label>
+                        <select name="proyectoId" class="form-control">
+                            <option value="">Sin proyecto</option>
+                            <option th:each="p : ${proyectos}" th:value="${p.id}" th:text="${p.nombre}"
+                                    th:selected="${usuario.proyecto != null && usuario.proyecto.id == p.id}"></option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Nueva Foto de Perfil</label>
+                        <input type="file" name="foto" class="form-control" accept="image/*">
+                        <small style="color:var(--color-texto-secundario);">Deja en blanco para mantener la actual.</small>
+                    </div>
+
+                    <hr style="border-color:var(--color-borde);margin:1.5rem 0;">
+                    <h4 style="color:var(--color-verde-claro);margin-bottom:1rem;">Cambiar Contraseña</h4>
+                    <p style="color:var(--color-texto-secundario);font-size:0.85rem;margin-bottom:1rem;">
+                        Deja en blanco si no deseas cambiarla.
+                    </p>
+
+                    <div class="form-group">
+                        <label class="form-label">Nueva Contraseña</label>
+                        <input type="password" name="nuevaPassword" id="nuevaPassword" class="form-control"
+                               minlength="6" placeholder="Mínimo 6 caracteres">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Confirmar Nueva Contraseña</label>
+                        <input type="password" id="confirmarPassword" class="form-control"
+                               placeholder="Repite la nueva contraseña">
+                        <div class="error" id="confirmPass-error"></div>
+                    </div>
+
+                    <div style="display:flex;gap:1rem;margin-top:1.5rem;">
+                        <button type="submit" class="btn btn-primary" style="flex:1;">Guardar Cambios</button>
+                        <a th:href="@{/dashboard}" class="btn btn-outline" style="flex:1;text-align:center;text-decoration:none;">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const np = document.getElementById('nuevaPassword').value;
+            const cp = document.getElementById('confirmarPassword').value;
+            if (np && np !== cp) {
+                e.preventDefault();
+                document.getElementById('confirmPass-error').textContent = 'Las contraseñas no coinciden';
+            }
+        });
+    </script>
+</body>
+</html>

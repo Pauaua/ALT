@@ -46,19 +46,38 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(csrf -> csrf.disable()) // Temporal para pruebas, luego habilita
+            .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(authz -> authz
-                .requestMatchers(
-                    "/", 
-                    "/login", 
-                    "/registro", 
-                    "/css/**",
-                    "/h2-console/**"  // Si usas H2 Console
-                ).permitAll()
-                .requestMatchers("/usuarios/**").hasRole("ADMIN")
-                .requestMatchers("/proyectos/nuevo", "/proyectos/editar/**", 
-                               "/proyectos/eliminar/**").hasRole("ADMIN")
-                .requestMatchers("/proyectos", "/proyectos/**").authenticated()
+                // Rutas públicas
+                .requestMatchers("/", "/login", "/registro", "/css/**", "/js/**",
+                        "/fotos/**", "/h2-console/**").permitAll()
+
+                // Solo ADMIN: gestión completa de usuarios
+                .requestMatchers("/usuarios/nuevo", "/usuarios/crear",
+                        "/usuarios/editar/**", "/usuarios/actualizar/**",
+                        "/usuarios/eliminar/**").hasRole("ADMIN")
+                .requestMatchers("/usuarios", "/usuarios/**").hasRole("ADMIN")
+
+                // Solo ADMIN: crear, eliminar cargos
+                .requestMatchers("/cargos/nuevo", "/cargos/crear",
+                        "/cargos/eliminar/**").hasRole("ADMIN")
+                // ADMIN y MEMBER: ver y editar cargos
+                .requestMatchers("/cargos/**").authenticated()
+
+                // Solo ADMIN: crear, eliminar proyectos
+                .requestMatchers("/proyectos/nuevo", "/proyectos/crear",
+                        "/proyectos/eliminar/**").hasRole("ADMIN")
+                // ADMIN y MEMBER: ver y editar proyectos
+                .requestMatchers("/proyectos/**").authenticated()
+
+                // Solo ADMIN: eliminar tareas
+                .requestMatchers("/tareas/eliminar/**").hasRole("ADMIN")
+                // ADMIN y MEMBER: ver y editar tareas
+                .requestMatchers("/tareas/**").authenticated()
+
+                // Perfil propio: cualquier autenticado
+                .requestMatchers("/perfil/**").authenticated()
+
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form
@@ -77,9 +96,7 @@ public class SecurityConfig {
                 .accessDeniedPage("/acceso-denegado")
             );
 
-        // Configuración para H2 Console (solo desarrollo)
         http.headers(headers -> headers.frameOptions(frame -> frame.disable()));
         return http.build();
     }
 }
-        

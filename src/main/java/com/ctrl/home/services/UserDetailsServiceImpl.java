@@ -22,30 +22,28 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        Usuario usuario = usuarioRepository.findByEmail(email)
-            .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con email: " + email));
+    public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {
+        // Acepta login por email o por username
+        Usuario usuario = usuarioRepository.findByEmail(identifier)
+                .or(() -> usuarioRepository.findByUsername(identifier))
+                .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado: " + identifier));
 
-        // Verificar que el usuario esté activo
         if (!"ACTIVO".equals(usuario.getEstado())) {
-            throw new UsernameNotFoundException("Usuario inactivo: " + email);
+            throw new UsernameNotFoundException("Usuario inactivo: " + identifier);
         }
 
-        // Crear authorities basadas en el rol
         List<GrantedAuthority> authorities = new ArrayList<>();
         String role = usuario.getRol().toUpperCase();
-        
-        // Asegurar que el rol tenga el prefijo "ROLE_" para Spring Security
         if (!role.startsWith("ROLE_")) {
             role = "ROLE_" + role;
         }
         authorities.add(new SimpleGrantedAuthority(role));
 
         return new org.springframework.security.core.userdetails.User(
-            usuario.getEmail(),
-            usuario.getPassword(), // ¡DEBE estar encriptada con BCrypt!
-            true, true, true, true, // enabled, accountNonExpired, credentialsNonExpired, accountNonLocked
-            authorities
+                usuario.getEmail(),
+                usuario.getPassword(),
+                true, true, true, true,
+                authorities
         );
     }
 }

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,189 +10,129 @@
 <body>
     <header class="header">
         <nav class="navbar">
-            <div class="logo">
-                <a href="@{/}">CTRL</a>
-            </div>
+            <div class="logo"><h1>CTRL</h1></div>
             <ul class="nav-links">
                 <li><a th:href="@{/dashboard}">Dashboard</a></li>
-                <li><a th:href="@{/logout}">Cerrar Sesión</a></li>
+                <li><a th:href="@{/usuarios}">Usuarios</a></li>
+                <li>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-outline">Salir</button>
+                    </form>
+                </li>
             </ul>
         </nav>
     </header>
 
     <div class="container">
-        <div class="form-container">
-            <h2 class="form-title">Crear Nuevo Usuario</h2>
-            
-            <form th:action="@{/usuarios/crear}" method="post" onsubmit="return validarUsuario()">
-                <!-- Información Personal -->
-                <div class="form-group">
-                    <label class="form-label" for="nombre">Nombre Completo *</label>
-                    <input type="text" id="nombre" name="nombre" class="form-control" 
-                           required minlength="3" maxlength="100"
-                           placeholder="Ej: María Rodríguez García">
-                    <div class="error" id="nombre-error"></div>
+        <div class="form-container" style="max-width:640px;">
+            <h2 class="form-title">Nuevo Usuario</h2>
+
+            <div th:if="${errorEmail}" class="error" style="margin-bottom:1rem;" th:text="${errorEmail}"></div>
+            <div th:if="${errorUsername}" class="error" style="margin-bottom:1rem;" th:text="${errorUsername}"></div>
+
+            <form th:action="@{/usuarios/crear}" method="post" enctype="multipart/form-data" th:object="${usuario}">
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                    <div class="form-group">
+                        <label class="form-label">Nombre *</label>
+                        <input type="text" name="nombre" class="form-control" th:value="*{nombre}"
+                               required minlength="2" maxlength="100" placeholder="Nombre">
+                        <div class="error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Apellido *</label>
+                        <input type="text" name="apellido" class="form-control" th:value="*{apellido}"
+                               required minlength="2" maxlength="100" placeholder="Apellido">
+                        <div class="error" th:if="${#fields.hasErrors('apellido')}" th:errors="*{apellido}"></div>
+                    </div>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="email">Correo Electrónico *</label>
-                    <input type="email" id="email" name="email" class="form-control" 
-                           required placeholder="usuario@ctrl.org">
-                    <div class="error" id="email-error"></div>
+                    <label class="form-label">Username *</label>
+                    <input type="text" name="username" class="form-control" th:value="*{username}"
+                           required minlength="3" maxlength="50" placeholder="nombre_usuario">
+                    <div class="error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></div>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="telefono">Teléfono</label>
-                    <input type="tel" id="telefono" name="telefono" class="form-control" 
-                           pattern="[0-9]{8,12}" placeholder="Ej: 88888888">
-                    <div class="error" id="telefono-error"></div>
+                    <label class="form-label">Email *</label>
+                    <input type="email" name="email" class="form-control" th:value="*{email}"
+                           required placeholder="correo@ejemplo.com">
+                    <div class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
                 </div>
 
-                <!-- Información Laboral -->
                 <div class="form-group">
-                    <label class="form-label" for="rol">Rol en la Organización *</label>
-                    <select id="rol" name="rol" class="form-control" required>
-                        <option value="">Seleccione un rol</option>
-                        <option value="ADMIN">Administrador</option>
-                        <option value="USER">Usuario</option>
+                    <label class="form-label">Teléfono</label>
+                    <input type="tel" name="telefono" class="form-control" th:value="*{telefono}"
+                           placeholder="+56 9 1234 5678">
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                    <div class="form-group">
+                        <label class="form-label">Rol *</label>
+                        <select name="rol" class="form-control" required>
+                            <option value="">Seleccione</option>
+                            <option value="ADMIN" th:selected="*{rol == 'ADMIN'}">Administrador</option>
+                            <option value="MEMBER" th:selected="*{rol == 'MEMBER'}">Miembro</option>
+                        </select>
+                        <div class="error" th:if="${#fields.hasErrors('rol')}" th:errors="*{rol}"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Estado *</label>
+                        <select name="estado" class="form-control" required>
+                            <option value="ACTIVO" th:selected="*{estado == 'ACTIVO'}">Activo</option>
+                            <option value="INACTIVO" th:selected="*{estado == 'INACTIVO'}">Inactivo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Cargo</label>
+                    <select name="cargoId" class="form-control">
+                        <option value="">Sin cargo asignado</option>
+                        <option th:each="c : ${cargos}" th:value="${c.id}" th:text="${c.nombre}"></option>
                     </select>
-                    <div class="error" id="rol-error"></div>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="departamento">Departamento *</label>
-                    <select id="departamento" name="departamento" class="form-control" required>
-                        <option value="">Seleccione un departamento</option>
-                        <option value="reforestacion">Reforestación</option>
-                        <option value="suelos">Regeneración de Suelos</option>
-                        <option value="biodiversidad">Biodiversidad</option>
-                        <option value="investigacion">Investigación</option>
-                        <option value="comunicacion">Comunicación</option>
+                    <label class="form-label">Proyecto</label>
+                    <select name="proyectoId" class="form-control">
+                        <option value="">Sin proyecto asignado</option>
+                        <option th:each="p : ${proyectos}" th:value="${p.id}" th:text="${p.nombre}"></option>
                     </select>
-                    <div class="error" id="departamento-error"></div>
                 </div>
 
-                <!-- Estado del Usuario -->
                 <div class="form-group">
-                    <label class="form-label" for="estado">Estado del Usuario *</label>
-                    <select id="estado" name="estado" class="form-control" required>
-                        <option value="">Seleccione un estado</option>
-                        <option value="activo">Activo</option>
-                        <option value="inactivo">Inactivo</option>
-                        <option value="vacaciones">Vacaciones</option>
-                        <option value="capacitacion">En Capacitación</option>
-                    </select>
-                    <div class="error" id="estado-error"></div>
+                    <label class="form-label">Foto de Perfil</label>
+                    <input type="file" name="foto" class="form-control" accept="image/*">
                 </div>
 
-                <!-- Contraseña Temporal -->
                 <div class="form-group">
-                    <label class="form-label" for="password">Contraseña Temporal *</label>
-                    <input type="password" id="password" name="password" class="form-control" 
+                    <label class="form-label">Contraseña *</label>
+                    <input type="password" name="password" id="password" class="form-control"
                            required minlength="6" placeholder="Mínimo 6 caracteres">
-                    <div class="error" id="password-error"></div>
                 </div>
-
                 <div class="form-group">
-                    <label class="form-label" for="confirmPassword">Confirmar Contraseña *</label>
-                    <input type="password" id="confirmPassword" name="confirmPassword" class="form-control" 
+                    <label class="form-label">Confirmar Contraseña *</label>
+                    <input type="password" id="confirmPassword" class="form-control"
                            required placeholder="Repite la contraseña">
-                    <div class="error" id="confirmPassword-error"></div>
+                    <div class="error" id="confirmPass-error"></div>
                 </div>
 
-                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
-                    <button type="submit" class="btn btn-primary" style="flex: 1;">
-                        👤 Crear Usuario
-                    </button>
-                    <a th:href="@{/}" class="btn btn-outline" style="text-decoration: none; flex: 1; text-align: center;">
-                        ↩️ Cancelar
-                    </a>
+                <div style="display:flex;gap:1rem;margin-top:1.5rem;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;">Crear Usuario</button>
+                    <a th:href="@{/usuarios}" class="btn btn-outline" style="flex:1;text-align:center;text-decoration:none;">Cancelar</a>
                 </div>
             </form>
         </div>
     </div>
-
     <script>
-        function validarUsuario() {
-            const nombre = document.getElementById('nombre');
-            const email = document.getElementById('email');
-            const rol = document.getElementById('rol');
-            const departamento = document.getElementById('departamento');
-            const estado = document.getElementById('estado');
-            const password = document.getElementById('password');
-            const confirmPassword = document.getElementById('confirmPassword');
-            let isValid = true;
-
-            // Limpiar errores anteriores
-            document.querySelectorAll('.error').forEach(error => error.textContent = '');
-
-            // Validar nombre
-            if (!nombre.value.trim()) {
-                document.getElementById('nombre-error').textContent = 'El nombre es requerido';
-                isValid = false;
-            } else if (nombre.value.length < 3) {
-                document.getElementById('nombre-error').textContent = 'El nombre debe tener al menos 3 caracteres';
-                isValid = false;
-            }
-
-            // Validar email
-            if (!email.value.trim()) {
-                document.getElementById('email-error').textContent = 'El correo electrónico es requerido';
-                isValid = false;
-            } else if (!/\S+@\S+\.\S+/.test(email.value)) {
-                document.getElementById('email-error').textContent = 'Formato de correo inválido';
-                isValid = false;
-            }
-
-            // Validar rol
-            if (!rol.value) {
-                document.getElementById('rol-error').textContent = 'El rol es requerido';
-                isValid = false;
-            }
-
-            // Validar departamento
-            if (!departamento.value) {
-                document.getElementById('departamento-error').textContent = 'El departamento es requerido';
-                isValid = false;
-            }
-
-            // Validar estado
-            if (!estado.value) {
-                document.getElementById('estado-error').textContent = 'El estado es requerido';
-                isValid = false;
-            }
-
-            // Validar contraseña
-            if (!password.value) {
-                document.getElementById('password-error').textContent = 'La contraseña es requerida';
-                isValid = false;
-            } else if (password.value.length < 6) {
-                document.getElementById('password-error').textContent = 'La contraseña debe tener al menos 6 caracteres';
-                isValid = false;
-            }
-
-            // Validar confirmación de contraseña
-            if (!confirmPassword.value) {
-                document.getElementById('confirmPassword-error').textContent = 'Debes confirmar la contraseña';
-                isValid = false;
-            } else if (password.value !== confirmPassword.value) {
-                document.getElementById('confirmPassword-error').textContent = 'Las contraseñas no coinciden';
-                isValid = false;
-            }
-
-            return isValid;
-        }
-
-        // Validación en tiempo real para confirmar contraseña
-        document.getElementById('confirmPassword')?.addEventListener('blur', function() {
-            const password = document.getElementById('password');
-            const confirmPassword = this;
-            const errorElement = document.getElementById('confirmPassword-error');
-            
-            if (password.value !== confirmPassword.value) {
-                errorElement.textContent = 'Las contraseñas no coinciden';
-            } else {
-                errorElement.textContent = '';
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const p = document.getElementById('password').value;
+            const c = document.getElementById('confirmPassword').value;
+            if (p !== c) {
+                e.preventDefault();
+                document.getElementById('confirmPass-error').textContent = 'Las contraseñas no coinciden';
             }
         });
     </script>

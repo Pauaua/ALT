@@ -1,63 +1,121 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CTRL - Detalle del Proyecto</title>
+    <title>CTRL - Detalle Proyecto</title>
     <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .info-item strong { color:var(--color-verde-claro);display:block;margin-bottom:0.25rem; }
+        .info-item p { color:var(--color-texto);margin:0; }
+        .badge { display:inline-block;padding:0.3rem 0.9rem;border-radius:20px;font-size:0.85rem;font-weight:600; }
+        .badge-inicial { background:#607d8b;color:white; }
+        .badge-desarrollo { background:#f57c00;color:white; }
+        .badge-avanzada { background:#1976d2;color:white; }
+        .badge-finalizada { background:#388e3c;color:white; }
+        .tarea-item { background:var(--color-negro);padding:0.8rem 1rem;border-radius:6px;border-left:4px solid var(--color-verde-medio);margin-bottom:0.5rem; }
+    </style>
 </head>
 <body>
     <header class="header">
         <nav class="navbar">
-            <div class="logo">
-                <h1>CTRL<span>Forestación</span></h1>
-            </div>
+            <div class="logo"><h1>CTRL</h1></div>
             <ul class="nav-links">
-                <li><a th:href="@{/}">Dashboard</a></li>
-                <li><a th:href="@{/proyectos/nuevo}" class="btn btn-primary">Nuevo Proyecto</a></li>
-                <li><a th:href="@{/logout}">Cerrar Sesión</a></li>
+                <li><a th:href="@{/dashboard}">Dashboard</a></li>
+                <li><a th:href="@{/proyectos}">Proyectos</a></li>
+                <li><a th:href="@{/tareas}">Tareas</a></li>
+                <li><a th:href="@{/cargos}">Cargos</a></li>
+                <li sec:authorize="hasRole('ADMIN')"><a th:href="@{/usuarios}">Usuarios</a></li>
+                <li><a th:href="@{/perfil}">Mi Perfil</a></li>
+                <li>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-outline">Salir</button>
+                    </form>
+                </li>
             </ul>
         </nav>
     </header>
+
     <div class="container">
-        <div th:if="${proyecto != null}">
-            <div class="card" style="max-width: 600px; margin: 2rem auto; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(34,139,34,0.08); padding: 2rem;">
-                <h2 style="color: var(--color-verde-brillante); margin-bottom: 1rem; text-align:center;" th:text="${proyecto.nombre}">Nombre Proyecto</h2>
-                <div style="display: flex; justify-content: center; gap: 1rem; margin-bottom: 1rem;">
-                    <span class="proyecto-badge" style="background: var(--color-verde-medio); padding: 0.5rem 1rem; border-radius: 8px; color: #fff; font-weight: bold;" th:text="${proyecto.estado}">Estado</span>
-                    <span style="color: var(--color-texto-secundario);">ID: <span th:text="${proyecto.id}">1</span></span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;">
+            <div>
+                <h1 style="color:var(--color-verde-claro);" th:text="${proyecto.nombre}"></h1>
+                <span th:switch="${proyecto.estado?.name()}">
+                    <span th:case="'INICIAL'" class="badge badge-inicial">INICIAL</span>
+                    <span th:case="'EN_DESARROLLO'" class="badge badge-desarrollo">EN DESARROLLO</span>
+                    <span th:case="'AVANZADA'" class="badge badge-avanzada">AVANZADA</span>
+                    <span th:case="'FINALIZADA'" class="badge badge-finalizada">FINALIZADA</span>
+                </span>
+            </div>
+            <div style="display:flex;gap:0.5rem;">
+                <a th:href="@{/proyectos/editar/{id}(id=${proyecto.id})}" class="btn btn-secondary">✏️ Editar</a>
+                <form sec:authorize="hasRole('ADMIN')" th:action="@{/proyectos/eliminar/{id}(id=${proyecto.id})}" method="post" style="display:inline;">
+                    <button type="submit" class="btn btn-danger" onclick="return confirm('¿Eliminar este proyecto?')">🗑️</button>
+                </form>
+                <a th:href="@{/proyectos}" class="btn btn-outline">← Volver</a>
+            </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:2rem;">
+            <div>
+                <div class="proyecto-card">
+                    <h3 style="color:var(--color-verde-claro);margin-bottom:1.5rem;border-bottom:1px solid var(--color-borde);padding-bottom:0.5rem;">
+                        Información General
+                    </h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div class="info-item">
+                            <strong>Ubicación</strong>
+                            <p th:text="${proyecto.ubicacion ?: '—'}"></p>
+                        </div>
+                        <div class="info-item">
+                            <strong>Persona a Cargo</strong>
+                            <p th:text="${proyecto.personaACargo != null ? proyecto.personaACargo.nombreCompleto : '—'}"></p>
+                        </div>
+                        <div class="info-item">
+                            <strong>Fecha de Inicio</strong>
+                            <p th:text="${proyecto.fechaInicio ?: '—'}"></p>
+                        </div>
+                        <div class="info-item">
+                            <strong>Fecha de Fin</strong>
+                            <p th:text="${proyecto.fechaFin ?: '—'}"></p>
+                        </div>
+                    </div>
+                    <div style="margin-top:1rem;" th:if="${proyecto.descripcion}">
+                        <strong style="color:var(--color-verde-claro);">Descripción</strong>
+                        <p style="margin-top:0.5rem;line-height:1.6;" th:text="${proyecto.descripcion}"></p>
+                    </div>
                 </div>
-                <div style="margin-bottom: 1rem;">
-                    <strong style="color: var(--color-verde-claro);">Fecha de Inicio:</strong>
-                    <span th:text="${proyecto.fechaInicio}">2024-01-15</span>
+
+                <!-- Tareas del proyecto -->
+                <div class="proyecto-card" style="margin-top:1rem;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                        <h3 style="color:var(--color-verde-claro);">Tareas del Proyecto</h3>
+                        <a sec:authorize="hasRole('ADMIN')" th:href="@{/tareas/nuevo}" class="btn btn-primary" style="padding:0.4rem 0.8rem;font-size:0.85rem;">+ Nueva Tarea</a>
+                    </div>
+                    <div th:if="${#lists.isEmpty(proyecto.tareas)}">
+                        <p style="color:var(--color-texto-secundario);">Sin tareas asignadas.</p>
+                    </div>
+                    <div th:each="tarea : ${proyecto.tareas}" class="tarea-item">
+                        <strong style="color:var(--color-verde-claro);" th:text="${tarea.nombre}"></strong>
+                        <p style="color:var(--color-texto-secundario);font-size:0.9rem;margin:0.25rem 0 0;"
+                           th:text="${tarea.personaACargo != null ? 'Responsable: ' + tarea.personaACargo.nombreCompleto : ''}"></p>
+                    </div>
                 </div>
-                <div style="margin-bottom: 1rem;">
-                    <strong style="color: var(--color-verde-claro);">Fecha de Fin:</strong>
-                    <span th:text="${proyecto.fechaFin}">2024-12-31</span>
-                </div>
-                <div style="margin-bottom: 1rem;">
-                    <strong style="color: var(--color-verde-claro);">Descripción:</strong>
-                    <p style="line-height: 1.6; margin: 0;" th:text="${proyecto.descripcion}">Descripción del proyecto</p>
-                </div>
-                <div style="margin-bottom: 1rem;">
-                    <strong style="color: var(--color-verde-claro);">Usuario responsable:</strong>
-                    <span th:if="${proyecto.usuario != null}" th:text="${proyecto.usuario.nombre} + ' (' + ${proyecto.usuario.email} + ')'">Sin usuario</span>
-                    <span th:if="${proyecto.usuario == null}">Sin usuario asignado</span>
-                </div>
-                <div style="display: flex; justify-content: center; gap: 1rem; margin-top: 2rem;">
-                    <a th:href="@{/proyectos/editar/{id}(id=${proyecto.id})}" class="btn btn-secondary">✏️ Editar</a>
-                    <a th:href="@{/proyectos}" class="btn btn-outline">← Volver</a>
-                    <a th:href="@{/proyectos/eliminar/{id}(id=${proyecto.id})}" class="btn btn-danger"
-                       onclick="return confirm('¿Está seguro de eliminar este proyecto? Esta acción no se puede deshacer.')">
-                        🗑️ Eliminar
-                    </a>
+            </div>
+
+            <div>
+                <div class="proyecto-card">
+                    <h3 style="color:var(--color-verde-claro);margin-bottom:1rem;border-bottom:1px solid var(--color-borde);padding-bottom:0.5rem;">
+                        Resumen
+                    </h3>
+                    <div class="stat-card" style="margin-bottom:0.5rem;">
+                        <div class="stat-number" th:text="${#lists.size(proyecto.tareas)}">0</div>
+                        <div class="stat-label">Tareas totales</div>
+                    </div>
                 </div>
             </div>
         </div>
-<div th:if="${proyecto == null}">
-    <h2 style="color: red;">Proyecto no encontrado</h2>
-    <a th:href="@{/proyectos}" class="btn btn-outline">← Volver</a>
-</div>
     </div>
 </body>
 </html>

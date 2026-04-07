@@ -9,6 +9,9 @@ public interface IUsuarioService {
     List<Usuario> listar();
     Optional<Usuario> buscarPorId(Long id);
     Optional<Usuario> buscarPorEmail(String email);
+    Optional<Usuario> buscarPorUsername(String username);
     void eliminar(Long id);
-    boolean validarLogin(String email, String password);
+    boolean existsByEmail(String email);
+    boolean existsByUsername(String username);
+    String encriptarPassword(String rawPassword);
 }

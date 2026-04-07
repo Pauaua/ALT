@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTRL - Detalle Tarea</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .info-block { background:var(--color-negro);padding:1rem;border-radius:6px;line-height:1.7;white-space:pre-line;margin-top:0.5rem; }
+        .section-title { color:var(--color-verde-claro);border-bottom:1px solid var(--color-borde);padding-bottom:0.5rem;margin-bottom:1rem; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="logo"><h1>CTRL</h1></div>
+            <ul class="nav-links">
+                <li><a th:href="@{/dashboard}">Dashboard</a></li>
+                <li><a th:href="@{/proyectos}">Proyectos</a></li>
+                <li><a th:href="@{/tareas}">Tareas</a></li>
+                <li sec:authorize="hasRole('ADMIN')"><a th:href="@{/usuarios}">Usuarios</a></li>
+                <li><a th:href="@{/perfil}">Mi Perfil</a></li>
+                <li>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-outline">Salir</button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;">
+            <h1 style="color:var(--color-verde-claro);" th:text="${tarea.nombre}"></h1>
+            <div style="display:flex;gap:0.5rem;">
+                <a th:href="@{/tareas/editar/{id}(id=${tarea.id})}" class="btn btn-secondary">✏️ Editar</a>
+                <form sec:authorize="hasRole('ADMIN')" th:action="@{/tareas/eliminar/{id}(id=${tarea.id})}" method="post" style="display:inline;">
+                    <button type="submit" class="btn btn-danger" onclick="return confirm('¿Eliminar esta tarea?')">🗑️</button>
+                </form>
+                <a th:href="@{/tareas}" class="btn btn-outline">← Volver</a>
+            </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:2rem;">
+            <div>
+                <div class="proyecto-card" th:if="${tarea.actividadesARealizar}">
+                    <h3 class="section-title">Actividades a Realizar</h3>
+                    <div class="info-block" th:text="${tarea.actividadesARealizar}"></div>
+                </div>
+            </div>
+
+            <div>
+                <div class="proyecto-card">
+                    <h3 class="section-title">Información</h3>
+
+                    <div style="margin-bottom:1rem;" th:if="${tarea.proyecto}">
+                        <strong style="color:var(--color-verde-claro);display:block;margin-bottom:0.25rem;">Proyecto</strong>
+                        <a th:href="@{/proyectos/{id}(id=${tarea.proyecto.id})}"
+                           style="color:var(--color-verde-brillante);" th:text="${tarea.proyecto.nombre}"></a>
+                    </div>
+
+                    <div th:if="${tarea.personaACargo}">
+                        <strong style="color:var(--color-verde-claro);display:block;margin-bottom:0.5rem;">Persona a Cargo</strong>
+                        <div style="display:flex;align-items:center;gap:0.75rem;">
+                            <img th:if="${tarea.personaACargo.fotoPerfil}" th:src="${tarea.personaACargo.fotoPerfil}"
+                                 style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
+                            <span th:unless="${tarea.personaACargo.fotoPerfil}" style="font-size:1.8rem;">👤</span>
+                            <div>
+                                <div style="font-weight:500;" th:text="${tarea.personaACargo.nombreCompleto}"></div>
+                                <div style="font-size:0.8rem;color:var(--color-texto-secundario);"
+                                     th:text="'@' + ${tarea.personaACargo.username}"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <p th:unless="${tarea.personaACargo}" style="color:var(--color-texto-secundario);">Sin persona asignada.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

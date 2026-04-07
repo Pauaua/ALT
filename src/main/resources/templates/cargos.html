@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTRL - Cargos</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .table { width:100%;border-collapse:collapse;background:white;border-radius:8px;overflow:hidden;box-shadow:0 2px 4px rgba(0,0,0,0.2); }
+        .table th { background:var(--color-verde-oscuro);color:white;padding:0.8rem 1rem;text-align:left; }
+        .table td { padding:0.8rem 1rem;border-bottom:1px solid #eee;color:#222; }
+        .table tr:hover td { background:#f5f5f5; }
+        .truncate { max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+        .actions { display:flex;justify-content:space-between;align-items:center;margin:1rem 0; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="logo"><h1>CTRL</h1></div>
+            <ul class="nav-links">
+                <li><a th:href="@{/dashboard}">Dashboard</a></li>
+                <li><a th:href="@{/proyectos}">Proyectos</a></li>
+                <li><a th:href="@{/tareas}">Tareas</a></li>
+                <li><a th:href="@{/cargos}" style="color:var(--color-verde-brillante);">Cargos</a></li>
+                <li sec:authorize="hasRole('ADMIN')"><a th:href="@{/usuarios}">Usuarios</a></li>
+                <li><a th:href="@{/perfil}">Mi Perfil</a></li>
+                <li>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-outline">Salir</button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="actions">
+            <h1 style="color:var(--color-verde-claro);">Cargos</h1>
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/cargos/nuevo}" class="btn btn-primary">➕ Nuevo Cargo</a>
+        </div>
+
+        <div th:if="${success}" style="background:#1b5e20;color:white;padding:1rem;border-radius:8px;margin-bottom:1rem;" th:text="${success}"></div>
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                    <th>Tareas Principales</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="cargo : ${cargos}">
+                    <td><strong th:text="${cargo.nombre}"></strong></td>
+                    <td class="truncate" th:text="${cargo.descripcion ?: '—'}"></td>
+                    <td class="truncate" th:text="${cargo.tareasPrincipales ?: '—'}"></td>
+                    <td style="white-space:nowrap;">
+                        <a th:href="@{/cargos/{id}(id=${cargo.id})}" class="btn btn-outline" style="padding:0.3rem 0.6rem;">👁️</a>
+                        <a th:href="@{/cargos/editar/{id}(id=${cargo.id})}" class="btn btn-secondary" style="padding:0.3rem 0.6rem;">✏️</a>
+                        <form sec:authorize="hasRole('ADMIN')" th:action="@{/cargos/eliminar/{id}(id=${cargo.id})}" method="post" style="display:inline;">
+                            <button type="submit" class="btn btn-danger" style="padding:0.3rem 0.6rem;"
+                                    onclick="return confirm('¿Eliminar este cargo?')">🗑️</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(cargos)}">
+                    <td colspan="4" style="text-align:center;padding:2rem;color:#666;">No hay cargos registrados.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

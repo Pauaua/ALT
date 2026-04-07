@@ -4,6 +4,7 @@ import com.ctrl.home.models.Usuario;
 import com.ctrl.home.repositories.UsuarioRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -14,6 +15,9 @@ public class UsuarioServiceImpl implements IUsuarioService {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional
@@ -43,8 +47,22 @@ public class UsuarioServiceImpl implements IUsuarioService {
     }
 
     @Override
-    public boolean validarLogin(String email, String password) {
-        // Este método ya no se usa con Spring Security
-        return false;
+    public Optional<Usuario> buscarPorUsername(String username) {
+        return usuarioRepository.findByUsername(username);
+    }
+
+    @Override
+    public boolean existsByEmail(String email) {
+        return usuarioRepository.existsByEmail(email);
+    }
+
+    @Override
+    public boolean existsByUsername(String username) {
+        return usuarioRepository.existsByUsername(username);
+    }
+
+    @Override
+    public String encriptarPassword(String rawPassword) {
+        return passwordEncoder.encode(rawPassword);
     }
 }

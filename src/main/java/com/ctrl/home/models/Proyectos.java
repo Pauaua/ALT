@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "proyectos")
@@ -13,14 +15,18 @@ public class Proyectos {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank
-    @Size(max = 150)
-    @Column(nullable = false, length = 150, name = "nombre")
+    @NotBlank(message = "El nombre del proyecto es obligatorio")
+    @Size(max = 150, message = "El nombre no puede superar los 150 caracteres")
+    @Column(nullable = false, length = 150)
     private String nombre;
 
-    @Size(max = 500)
-    @Column(length = 500, name = "descripcion") 
+    @Size(max = 500, message = "La descripción no puede superar los 500 caracteres")
+    @Column(length = 500)
     private String descripcion;
+
+    @Size(max = 200, message = "La ubicación no puede superar los 200 caracteres")
+    @Column(length = 200)
+    private String ubicacion;
 
     @Column(name = "fecha_inicio")
     private LocalDate fechaInicio;
@@ -29,12 +35,25 @@ public class Proyectos {
     private LocalDate fechaFin;
 
     @Enumerated(EnumType.STRING)
-    @Column(length = 30)
-    private Estado estado = Estado.PLANIFICADO;
+    @Column(length = 30, nullable = false)
+    private Estado estado = Estado.INICIAL;
 
-    public enum Estado { PLANIFICADO, EN_PROGRESO, COMPLETADO, PAUSADO }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "persona_a_cargo_id")
+    private Usuario personaACargo;
 
-    // getters y setters
+    @OneToMany(mappedBy = "proyecto", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Tarea> tareas = new ArrayList<>();
+
+    public enum Estado {
+        INICIAL,
+        EN_DESARROLLO,
+        AVANZADA,
+        FINALIZADA
+    }
+
+    public Proyectos() {}
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -44,6 +63,9 @@ public class Proyectos {
     public String getDescripcion() { return descripcion; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
 
+    public String getUbicacion() { return ubicacion; }
+    public void setUbicacion(String ubicacion) { this.ubicacion = ubicacion; }
+
     public LocalDate getFechaInicio() { return fechaInicio; }
     public void setFechaInicio(LocalDate fechaInicio) { this.fechaInicio = fechaInicio; }
 
@@ -52,22 +74,15 @@ public class Proyectos {
 
     public Estado getEstado() { return estado; }
     public void setEstado(Estado estado) { this.estado = estado; }
-        @ManyToOne
-        @JoinColumn(name = "usuario_id")
-        private Usuario usuario;
 
-        public Usuario getUsuario() { return usuario; }
-        public void setUsuario(Usuario usuario) { this.usuario = usuario; }
+    public Usuario getPersonaACargo() { return personaACargo; }
+    public void setPersonaACargo(Usuario personaACargo) { this.personaACargo = personaACargo; }
+
+    public List<Tarea> getTareas() { return tareas; }
+    public void setTareas(List<Tarea> tareas) { this.tareas = tareas; }
 
     @Override
     public String toString() {
-        return "Proyectos{" +
-                "id=" + id +
-                ", nombre='" + nombre + '\'' +
-                ", descripcion='" + descripcion + '\'' +
-                ", fechaInicio=" + fechaInicio +
-                ", fechaFin=" + fechaFin +
-                ", estado=" + estado +
-                '}';
+        return "Proyectos{id=" + id + ", nombre='" + nombre + "', estado=" + estado + "}";
     }
 }

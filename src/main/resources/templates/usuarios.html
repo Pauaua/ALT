@@ -1,110 +1,99 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Usuarios - CTRL</title>
+    <title>CTRL - Usuarios</title>
     <link rel="stylesheet" th:href="@{/css/styles.css}">
     <style>
-        .table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 1rem 0;
-            background: white;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        
-        .table th, .table td {
-            padding: 1rem;
-            text-align: left;
-            border-bottom: 1px solid #eee;
-            color: #222;
-        }
-
-        .table th {
-            background: var(--color-verde-claro);
-            color: #222;
-            font-weight: 600;
-        }
-        
-        .table tr:hover {
-            background: #f5f5f5;
-        }
-        
-        .btn {
-            padding: 0.5rem 1rem;
-            border-radius: 4px;
-            margin: 0 0.25rem;
-            text-decoration: none;
-            font-size: 0.9rem;
-        }
-        
-        .btn-danger { background: #dc3545; color: white; }
-        .btn-warning { background: #ffc107; color: black; }
-        .btn-info { background: #17a2b8; color: white; }
-        
-        .actions {
-            display: flex;
-            justify-content: flex-end;
-            margin: 1rem 0;
-        }
+        .table { width:100%;border-collapse:collapse;background:white;border-radius:8px;overflow:hidden;box-shadow:0 2px 4px rgba(0,0,0,0.2); }
+        .table th { background:var(--color-verde-oscuro);color:white;padding:0.8rem 1rem;text-align:left;font-weight:600; }
+        .table td { padding:0.8rem 1rem;border-bottom:1px solid #eee;color:#222; }
+        .table tr:hover td { background:#f5f5f5; }
+        .badge { display:inline-block;padding:0.2rem 0.7rem;border-radius:20px;font-size:0.78rem;font-weight:600; }
+        .badge-admin { background:#1976d2;color:white; }
+        .badge-member { background:#2e7d32;color:white; }
+        .badge-activo { background:#388e3c;color:white; }
+        .badge-inactivo { background:#d32f2f;color:white; }
+        .foto-mini { width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle; }
+        .actions { display:flex;justify-content:space-between;align-items:center;margin:1rem 0; }
     </style>
 </head>
 <body>
     <header class="header">
         <nav class="navbar">
-            <div class="logo">
-                <h1>CTRL</h1>
-            </div>
+            <div class="logo"><h1>CTRL</h1></div>
             <ul class="nav-links">
                 <li><a th:href="@{/dashboard}">Dashboard</a></li>
-                <li><a th:href="@{/logout}">Cerrar Sesión</a></li>
+                <li><a th:href="@{/proyectos}">Proyectos</a></li>
+                <li><a th:href="@{/tareas}">Tareas</a></li>
+                <li><a th:href="@{/cargos}">Cargos</a></li>
+                <li><a th:href="@{/usuarios}" style="color:var(--color-verde-brillante);">Usuarios</a></li>
+                <li><a th:href="@{/perfil}">Mi Perfil</a></li>
+                <li>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-outline">Salir</button>
+                    </form>
+                </li>
             </ul>
         </nav>
     </header>
 
     <div class="container">
-        <h1 style="color: var(--color-verde-claro); margin-bottom: 2rem;">Lista de Usuarios</h1>
-
         <div class="actions">
-            <a th:href="@{/usuarios/nuevo}" class="btn btn-primary">
-                ➕ Nuevo Usuario
-            </a>
+            <h1 style="color:var(--color-verde-claro);">Lista de Usuarios</h1>
+            <a th:href="@{/usuarios/nuevo}" class="btn btn-primary">➕ Nuevo Usuario</a>
         </div>
+
+        <div th:if="${success}" style="background:#1b5e20;color:white;padding:1rem;border-radius:8px;margin-bottom:1rem;" th:text="${success}"></div>
 
         <table class="table">
             <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>Nombre</th>
+                    <th>Foto</th>
+                    <th>Username</th>
+                    <th>Nombre Completo</th>
                     <th>Email</th>
                     <th>Teléfono</th>
                     <th>Rol</th>
-                    <th>Departamento</th>
+                    <th>Cargo</th>
+                    <th>Proyecto</th>
                     <th>Estado</th>
-                    <th>Fecha Creación</th>
                     <th>Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 <tr th:each="usuario : ${usuarios}">
-                    <td th:text="${usuario.id}"></td>
-                    <td th:text="${usuario.nombre}"></td>
+                    <td>
+                        <img th:if="${usuario.fotoPerfil}" th:src="${usuario.fotoPerfil}" class="foto-mini" alt="foto">
+                        <span th:unless="${usuario.fotoPerfil}" style="font-size:1.5rem;">👤</span>
+                    </td>
+                    <td th:text="${usuario.username}"></td>
+                    <td th:text="${usuario.nombreCompleto}"></td>
                     <td th:text="${usuario.email}"></td>
                     <td th:text="${usuario.telefono}"></td>
-                    <td th:text="${usuario.rol}"></td>
-                    <td th:text="${usuario.departamento}"></td>
-                    <td th:text="${usuario.estado}"></td>
-                    <td th:text="${#temporals.format(usuario.fechaCreacion, 'dd/MM/yyyy HH:mm')}"></td>
                     <td>
-                        <a th:href="@{/usuarios/{id}(id=${usuario.id})}" class="btn btn-info">👁️</a>
-                        <a th:href="@{/usuarios/editar/{id}(id=${usuario.id})}" class="btn btn-warning">✏️</a>
-                        <a th:href="@{/usuarios/eliminar/{id}(id=${usuario.id})}" 
-                           class="btn btn-danger"
-                           onclick="return confirm('¿Estás seguro de eliminar este usuario?')">🗑️</a>
+                        <span th:if="${usuario.rol == 'ADMIN'}" class="badge badge-admin" th:text="${usuario.rol}"></span>
+                        <span th:unless="${usuario.rol == 'ADMIN'}" class="badge badge-member" th:text="${usuario.rol}"></span>
                     </td>
+                    <td th:text="${usuario.cargo != null ? usuario.cargo.nombre : '—'}"></td>
+                    <td th:text="${usuario.proyecto != null ? usuario.proyecto.nombre : '—'}"></td>
+                    <td>
+                        <span th:if="${usuario.estado == 'ACTIVO'}" class="badge badge-activo">ACTIVO</span>
+                        <span th:unless="${usuario.estado == 'ACTIVO'}" class="badge badge-inactivo">INACTIVO</span>
+                    </td>
+                    <td style="white-space:nowrap;">
+                        <a th:href="@{/usuarios/{id}(id=${usuario.id})}" class="btn btn-outline" style="padding:0.3rem 0.6rem;">👁️</a>
+                        <a th:href="@{/usuarios/editar/{id}(id=${usuario.id})}" class="btn btn-secondary" style="padding:0.3rem 0.6rem;">✏️</a>
+                        <form th:action="@{/usuarios/eliminar/{id}(id=${usuario.id})}" method="post" style="display:inline;">
+                            <button type="submit" class="btn btn-danger" style="padding:0.3rem 0.6rem;"
+                                    onclick="return confirm('¿Eliminar este usuario?')">🗑️</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(usuarios)}">
+                    <td colspan="10" style="text-align:center;padding:2rem;color:#666;">No hay usuarios registrados.</td>
                 </tr>
             </tbody>
         </table>
